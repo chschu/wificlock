@@ -1,18 +1,21 @@
+#include <Arduino.h>
+
 #include <stdio.h>
 #include <time.h>
 #include <sys/time.h>
 
 #include <ClockApp.h>
 
-ClockApp::ClockApp() : _mode(_CLOCK_APP_MODE_TIME_NOT_SET), _time_trailing_dot(false), _time_blinking_colon(true) {
+// show the trailing dot if the last SNTP sync is at most this old (SNTP syncs hourly, so this tolerates one missed sync)
+#define CLOCK_APP_SYNC_MAX_AGE_MS (2ULL * 60 * 60 * 1000)
+
+ClockApp::ClockApp() : _mode(_CLOCK_APP_MODE_TIME_NOT_SET), _time_synced(false), _last_sync_ms(0), _time_blinking_colon(true) {
 }
 
 void ClockApp::notifyTimeSet() {
+    _time_synced = true;
+    _last_sync_ms = micros64() / 1000;
     _mode = _CLOCK_APP_MODE_TIME;
-}
-
-void ClockApp::setTimeTrailingDot(bool time_trailing_dot) {
-    _time_trailing_dot = time_trailing_dot;
 }
 
 void ClockApp::handleKeyLeft() {
@@ -59,7 +62,7 @@ void ClockApp::update(AppDisplayInterface &display) {
         snprintf_P(chars, sizeof(chars), PSTR("%2d%02d"), local.tm_hour, local.tm_min);
     case _CLOCK_APP_MODE_TIME_NOT_SET:
         colon = !_time_blinking_colon || now.tv_usec < 500000;
-        dots[3] = _time_trailing_dot;
+        dots[3] = _time_synced && micros64() / 1000 - _last_sync_ms <= CLOCK_APP_SYNC_MAX_AGE_MS;
         break;
     case _CLOCK_APP_MODE_DATE:
         snprintf_P(chars, sizeof(chars), PSTR("%02d%02d"), local.tm_mday, local.tm_mon + 1);

@@ -27,8 +27,6 @@ char ap_ssid[12];
 char ap_passphrase[9];
 
 WiFiEventHandler got_ip;
-WiFiEventHandler connected;
-WiFiEventHandler disconnected;
 
 void setup() {
     Wire.begin(PIN_SDA, PIN_SCL);
@@ -63,15 +61,8 @@ void setup() {
 
         auto clock_app = std::make_shared<ClockApp>();
 
-        // show trailing dot in clock app when WiFi is connected
-        connected = WiFi.onStationModeConnected([clock_app](const WiFiEventStationModeConnected &event) {
-            clock_app->setTimeTrailingDot(true);
-        });
-        disconnected = WiFi.onStationModeDisconnected([clock_app](const WiFiEventStationModeDisconnected &event) {
-            clock_app->setTimeTrailingDot(false);
-        });
-
-        // show time as soon as it is set (which is only done by SNTP here)
+        // show time as soon as it is set (which is only done by SNTP here),
+        // trailing dot shows whether the last sync is recent
         settimeofday_cb([clock_app] {
             clock_app->notifyTimeSet();
         });
