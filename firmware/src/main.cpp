@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <ESP8266WiFi.h>
+#include <ArduinoOTA.h>
 #include <coredecls.h>
 
 #include <memory>
@@ -12,6 +13,12 @@
 #include <ClockApp.h>
 #include <BrightnessApp.h>
 #include <ScrollerApp.h>
+#include <OtaApp.h>
+
+// MD5 hash of the OTA password, injected by ota.py at build time
+#ifndef OTA_PASSWORD_MD5
+#error "OTA_PASSWORD_MD5 is not defined, see ota.py"
+#endif
 
 #define PIN_STATUS LED_BUILTIN
 #define PIN_SCL D1
@@ -27,6 +34,42 @@ char ap_ssid[12];
 char ap_passphrase[9];
 
 WiFiEventHandler got_ip;
+
+// set by the WiFi event handler, OTA is started from loop() to stay out of the SDK callback context
+volatile bool ota_start_requested = false;
+bool ota_started = false;
+
+void setupOta() {
+    auto ota_app = std::make_shared<OtaApp>();
+
+    ArduinoOTA.setHostname(captive_config.getData().hostname);
+    ArduinoOTA.setPasswordHash(OTA_PASSWORD_MD5);
+
+    ArduinoOTA.onStart([ota_app] {
+        ota_app->setProgress(0);
+        app_controller.setOverrideApp(ota_app);
+        app_controller.update();
+    });
+    ArduinoOTA.onProgress([ota_app](unsigned int progress, unsigned int total) {
+        // update() blocks loop(), so refresh the display from here, but only when the percentage changes
+        static uint8_t last_percent = 255;
+        uint8_t percent = total ? (uint64_t) progress * 100 / total : 0;
+        if (percent != last_percent) {
+            last_percent = percent;
+            ota_app->setProgress(percent);
+            app_controller.update();
+        }
+    });
+    ArduinoOTA.onError([ota_app](ota_error_t error) {
+        // show the error briefly, then return to normal operation
+        ota_app->setError(error);
+        app_controller.update();
+        delay(3000);
+        app_controller.setOverrideApp(nullptr);
+    });
+
+    ArduinoOTA.begin();
+}
 
 void setup() {
     Wire.begin(PIN_SDA, PIN_SCL);
@@ -57,6 +100,7 @@ void setup() {
         got_ip = WiFi.onStationModeGotIP([](const WiFiEventStationModeGotIP &event) {
             const CaptiveConfigData &data = captive_config.getData();
             configTime(data.tz, data.sntp_server[0], data.sntp_server[1], data.sntp_server[2]);
+            ota_start_requested = true;
         });
 
         auto clock_app = std::make_shared<ClockApp>();
@@ -74,6 +118,14 @@ void setup() {
 
 void loop() {
     captive_config.doLoop();
+
+    if (ota_start_requested && !ota_started) {
+        setupOta();
+        ota_started = true;
+    }
+    if (ota_started) {
+        ArduinoOTA.handle();
+    }
 
     app_controller.update();
 }

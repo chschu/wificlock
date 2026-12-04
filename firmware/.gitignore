@@ -3,3 +3,7 @@
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/ipch
+
+# OTA secrets and local host list
+ota_password.txt
+ota_hosts.txt

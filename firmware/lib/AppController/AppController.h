@@ -17,6 +17,11 @@ public:
     void addApp(std::shared_ptr<App> app);
     void removeApp(std::shared_ptr<App> app);
 
+    /**
+     * Shows the given app instead of the current one, ignoring all keys, until cleared with nullptr.
+     */
+    void setOverrideApp(std::shared_ptr<App> app);
+
     void update();
 
     virtual void setBrightness(uint8_t brightness) override;
@@ -27,6 +32,7 @@ private:
     HT16K33 &_display;
     std::list<std::shared_ptr<App>> _apps;
     decltype(_apps)::iterator _current_app;
+    std::shared_ptr<App> _override_app;
 
     void _switchToNextApp();
 };

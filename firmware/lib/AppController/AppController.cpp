@@ -37,6 +37,14 @@ void AppController::removeApp(std::shared_ptr<App> app) {
     _apps.erase(found);
 }
 
+void AppController::setOverrideApp(std::shared_ptr<App> app) {
+    _override_app = app;
+    if (_override_app) {
+        _override_app->init(*this);
+        _override_app->enter();
+    }
+}
+
 void AppController::update() {
     uint16_t keys_old = _display.getKeyColumn(0);
 
@@ -44,7 +52,12 @@ void AppController::update() {
 
     uint16_t keys_new = _display.getKeyColumn(0);
 
-    if (_current_app != _apps.end()) {
+    if (_override_app) {
+        _display.clearAllLedColumns();
+
+        _override_app->update(*this);
+
+    } else if (_current_app != _apps.end()) {
         if ((keys_new & 2) && !(keys_old & 2)) {
             _switchToNextApp();
         }
