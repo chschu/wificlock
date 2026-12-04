@@ -15,7 +15,11 @@ ClockApp::ClockApp() : _mode(_CLOCK_APP_MODE_TIME_NOT_SET), _time_synced(false),
 void ClockApp::notifyTimeSet() {
     _time_synced = true;
     _last_sync_ms = micros64() / 1000;
-    _mode = _CLOCK_APP_MODE_TIME;
+
+    // only leave the initial mode, don't reset date/seconds view on later syncs
+    if (_mode == _CLOCK_APP_MODE_TIME_NOT_SET) {
+        _mode = _CLOCK_APP_MODE_TIME;
+    }
 }
 
 void ClockApp::handleKeyLeft() {
