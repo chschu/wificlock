@@ -12,6 +12,10 @@ class OtaApp : public App {
 public:
     OtaApp();
 
+    /**
+     * Clears progress and error, to be called when a new update starts.
+     */
+    void reset();
     void setProgress(uint8_t percent);
     void setError(uint8_t error);
 

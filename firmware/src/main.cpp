@@ -46,7 +46,8 @@ void setupOta() {
     ArduinoOTA.setPasswordHash(OTA_PASSWORD_MD5);
 
     ArduinoOTA.onStart([ota_app] {
-        ota_app->setProgress(0);
+        // the app is reused for every update, so clear the error of a previous one
+        ota_app->reset();
         app_controller.setOverrideApp(ota_app);
         app_controller.update();
     });

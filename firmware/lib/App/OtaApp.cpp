@@ -7,6 +7,12 @@
 OtaApp::OtaApp() : _percent(0), _error(false), _error_code(0) {
 }
 
+void OtaApp::reset() {
+    _percent = 0;
+    _error = false;
+    _error_code = 0;
+}
+
 void OtaApp::setProgress(uint8_t percent) {
     _percent = percent > 100 ? 100 : percent;
 }
