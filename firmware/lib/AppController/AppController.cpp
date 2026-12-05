@@ -96,6 +96,7 @@ void AppController::setColon(bool colon) {
 void AppController::_switchToNextApp() {
     if (_current_app != _apps.end()) {
         auto prev = _current_app;
+        (*prev)->leave();
         if (++_current_app == _apps.end()) {
             _current_app = _apps.begin();
         }

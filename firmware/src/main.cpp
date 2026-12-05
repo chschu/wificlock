@@ -112,7 +112,12 @@ void setup() {
         });
 
         app_controller.addApp(clock_app);
-        app_controller.addApp(std::make_shared<BrightnessApp>());
+        auto brightness_app = std::make_shared<BrightnessApp>(captive_config.getData().brightness, [](uint8_t brightness) {
+            captive_config.setBrightness(brightness);
+            captive_config.save();
+        });
+
+        app_controller.addApp(brightness_app);
     }
 }
 

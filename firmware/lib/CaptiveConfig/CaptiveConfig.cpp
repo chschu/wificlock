@@ -66,7 +66,32 @@ struct CaptiveConfigDataPersistentV2 {
     }
 } __attribute__((packed));
 
-using CaptiveConfigDataPersistentLatest = CaptiveConfigDataPersistentV2;
+struct CaptiveConfigDataPersistentV3 {
+    static const uint16_t VERSION = 3;
+
+    CaptiveConfigPersistentDataHeader header;
+    char ssid[CAPTIVE_CONFIG_SSID_MAX_LENGTH + 1];
+    char passphrase[CAPTIVE_CONFIG_PASSPHRASE_MAX_LENGTH + 1];
+    char hostname[CAPTIVE_CONFIG_HOSTNAME_MAX_LENGTH + 1];
+    char sntp_server[3][CAPTIVE_CONFIG_SNTP_SERVER_MAX_LENGTH + 1];
+    char tz[CAPTIVE_CONFIG_TZ_MAX_LENGTH + 1];
+    uint8_t brightness;
+
+    void migrateFrom(const CaptiveConfigDataPersistentV2 &v2) {
+        header.magic = CAPTIVE_CONFIG_MAGIC;
+        header.version = VERSION;
+        strncpy(ssid, v2.ssid, sizeof(ssid));
+        strncpy(passphrase, v2.passphrase, sizeof(passphrase));
+        strncpy(hostname, v2.hostname, sizeof(hostname));
+        strncpy(sntp_server[0], v2.sntp_server[0], sizeof(sntp_server[0]));
+        strncpy(sntp_server[1], v2.sntp_server[1], sizeof(sntp_server[1]));
+        strncpy(sntp_server[2], v2.sntp_server[2], sizeof(sntp_server[2]));
+        strncpy(tz, v2.tz, sizeof(tz));
+        brightness = CAPTIVE_CONFIG_DEFAULT_BRIGHTNESS;
+    }
+} __attribute__((packed));
+
+using CaptiveConfigDataPersistentLatest = CaptiveConfigDataPersistentV3;
 
 CaptiveConfigData createTransientFromPersistent(const CaptiveConfigDataPersistentLatest &persistent) {
     CaptiveConfigData transient;
@@ -77,6 +102,7 @@ CaptiveConfigData createTransientFromPersistent(const CaptiveConfigDataPersisten
     strncpy(transient.sntp_server[1], persistent.sntp_server[1], sizeof(transient.sntp_server[1]));
     strncpy(transient.sntp_server[2], persistent.sntp_server[2], sizeof(transient.sntp_server[2]));
     strncpy(transient.tz, persistent.tz, sizeof(transient.tz));
+    transient.brightness = persistent.brightness;
     return transient;
 }
 
@@ -91,6 +117,7 @@ CaptiveConfigDataPersistentLatest createPersistentFromTransient(const CaptiveCon
     strncpy(persistent.sntp_server[1], transient.sntp_server[1], sizeof(persistent.sntp_server[1]));
     strncpy(persistent.sntp_server[2], transient.sntp_server[2], sizeof(persistent.sntp_server[2]));
     strncpy(persistent.tz, transient.tz, sizeof(persistent.tz));
+    persistent.brightness = transient.brightness;
     return persistent;
 }
 
@@ -131,12 +158,25 @@ void CaptiveConfig::begin(const char *ap_ssid, const char *ap_passphrase, bool f
         cur_version = CaptiveConfigDataPersistentV2::VERSION;
     }
 
+    // migrate or read version 3
+    CaptiveConfigDataPersistentV3 v3;
+    if (cur_version == CaptiveConfigDataPersistentV2::VERSION) {
+        v3.migrateFrom(v2);
+        cur_version = CaptiveConfigDataPersistentV3::VERSION;
+    } else if (header.version == CaptiveConfigDataPersistentV3::VERSION) {
+        EEPROM.begin(sizeof(v3));
+        EEPROM.get(0, v3);
+        EEPROM.end();
+        cur_version = CaptiveConfigDataPersistentV3::VERSION;
+    }
+
     // reset default config if version is not latest after migration
     if (cur_version != CaptiveConfigDataPersistentLatest::VERSION) {
         v1.init();
         v2.migrateFrom(v1);
+        v3.migrateFrom(v2);
     }
-    CaptiveConfigDataPersistentLatest latest = v2;
+    CaptiveConfigDataPersistentLatest latest = v3;
 
     // convert to transient representation
     this->_data = createTransientFromPersistent(latest);
@@ -257,11 +297,7 @@ void CaptiveConfig::handlePostConfigPage() {
     strncpy(this->_data.sntp_server[2], sntp_server_2.c_str(), sizeof(this->_data.sntp_server[2]));
     strncpy(this->_data.tz, tz.c_str(), sizeof(this->_data.tz));
 
-    // convert configuration to persistent EEPROM layout
-    CaptiveConfigDataPersistentLatest persistent = createPersistentFromTransient(this->_data);
-    EEPROM.begin(sizeof(persistent));
-    EEPROM.put(0, persistent);
-    EEPROM.end();
+    this->save();
 
     this->_web_server.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
     this->_web_server.sendHeader("Pragma", "no-cache");
@@ -297,6 +333,19 @@ void CaptiveConfig::handlePostConfigPage() {
 
 const CaptiveConfigData &CaptiveConfig::getData() {
     return this->_data;
+}
+
+void CaptiveConfig::setBrightness(uint8_t brightness) {
+    this->_data.brightness = brightness;
+}
+
+void CaptiveConfig::save() {
+    // convert configuration to persistent EEPROM layout,
+    // always write the complete record because EEPROM.commit() erases the whole flash sector
+    CaptiveConfigDataPersistentLatest persistent = createPersistentFromTransient(this->_data);
+    EEPROM.begin(sizeof(persistent));
+    EEPROM.put(0, persistent);
+    EEPROM.end();
 }
 
 void CaptiveConfig::doLoop() {

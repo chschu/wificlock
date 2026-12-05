@@ -11,12 +11,15 @@
 #define CAPTIVE_CONFIG_SNTP_SERVER_MAX_LENGTH  63
 #define CAPTIVE_CONFIG_TZ_MAX_LENGTH           63
 
+#define CAPTIVE_CONFIG_DEFAULT_BRIGHTNESS      4
+
 struct CaptiveConfigData {
     char ssid[CAPTIVE_CONFIG_SSID_MAX_LENGTH + 1];
     char passphrase[CAPTIVE_CONFIG_PASSPHRASE_MAX_LENGTH + 1];
     char hostname[CAPTIVE_CONFIG_HOSTNAME_MAX_LENGTH + 1];
     char sntp_server[3][CAPTIVE_CONFIG_SNTP_SERVER_MAX_LENGTH + 1];
     char tz[CAPTIVE_CONFIG_TZ_MAX_LENGTH + 1];
+    uint8_t brightness;
 };
 
 class CaptiveConfig {
@@ -56,6 +59,16 @@ public:
     void handlePostConfigPage();
 
     const CaptiveConfigData &getData();
+
+    /**
+     * Sets the brightness level. Call save() to persist it.
+     */
+    void setBrightness(uint8_t brightness);
+
+    /**
+     * Writes the current configuration to EEPROM (only if it changed).
+     */
+    void save();
 
 private:
     DNSServer &_dns_server;
