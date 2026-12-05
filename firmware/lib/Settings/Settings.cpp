@@ -6,6 +6,7 @@
 
 #define SETTINGS_SSID_PARAM_NAME "ssid"
 #define SETTINGS_PASSPHRASE_PARAM_NAME "passphrase"
+#define SETTINGS_OPEN_NETWORK_PARAM_NAME "open-network"
 #define SETTINGS_HOSTNAME_PARAM_NAME "hostname"
 #define SETTINGS_SNTP_SERVER_0_PARAM_NAME "sntp-server-0"
 #define SETTINGS_SNTP_SERVER_1_PARAM_NAME "sntp-server-1"
@@ -235,8 +236,8 @@ void Settings::begin(const char *ap_ssid, const char *ap_passphrase, bool force_
     // start with WiFi off
     WiFi.mode(WIFI_OFF);
 
-    // enable config mode if it is forced, or if WiFi is not configured
-    this->_config_mode = force_config_mode || !this->_data.ssid[0] || !this->_data.passphrase[0];
+    // enable config mode if it is forced, or if WiFi is not configured (an empty passphrase means an open network)
+    this->_config_mode = force_config_mode || !this->_data.ssid[0];
 
     if (this->_config_mode) {
         // enable AP
@@ -304,6 +305,7 @@ void Settings::handleGetConfigPage() {
         this->_sendFieldset("WiFi", [this]() {
             this->_sendTextInput("SSID", SETTINGS_SSID_PARAM_NAME, SETTINGS_SSID_MAX_LENGTH, this->_data.ssid);
             this->_sendPasswordInput("Passphrase (empty to keep)", SETTINGS_PASSPHRASE_PARAM_NAME, SETTINGS_PASSPHRASE_MAX_LENGTH, "");
+            this->_sendCheckbox("Open network (no passphrase)", SETTINGS_OPEN_NETWORK_PARAM_NAME, this->_data.ssid[0] && !this->_data.passphrase[0]);
             this->_sendTextInput("Hostname", SETTINGS_HOSTNAME_PARAM_NAME, SETTINGS_HOSTNAME_MAX_LENGTH, this->_data.hostname);
         });
         this->_sendFieldset("Time", [this]() {
@@ -325,6 +327,7 @@ void Settings::handlePostConfigPage() {
 
     const String &ssid = this->_web_server.arg(SETTINGS_SSID_PARAM_NAME);
     const String &passphrase = this->_web_server.arg(SETTINGS_PASSPHRASE_PARAM_NAME);
+    bool open_network = this->_web_server.hasArg(SETTINGS_OPEN_NETWORK_PARAM_NAME);
     const String &hostname = this->_web_server.arg(SETTINGS_HOSTNAME_PARAM_NAME);
     const String &sntp_server_0 = this->_web_server.arg(SETTINGS_SNTP_SERVER_0_PARAM_NAME);
     const String &sntp_server_1 = this->_web_server.arg(SETTINGS_SNTP_SERVER_1_PARAM_NAME);
@@ -354,6 +357,15 @@ void Settings::handlePostConfigPage() {
         }
     }
 
+    // an open network has no passphrase, and an empty passphrase needs a current one to keep
+    if (open_network && !passphrase.isEmpty()) {
+        this->_web_server.send(400, "text/plain", F("Passphrase must be empty for an open network."));
+        return;
+    }
+    if (!open_network && passphrase.isEmpty() && !this->_data.passphrase[0]) {
+        this->_web_server.send(400, "text/plain", F("Passphrase is required unless the network is open."));
+        return;
+    }
     // WPA requires 8 to 63 characters, an empty passphrase keeps the current one
     if (!passphrase.isEmpty() && passphrase.length() < SETTINGS_PASSPHRASE_MIN_LENGTH) {
         this->_web_server.send(400, "text/plain", F("Passphrase must be at least 8 bytes long."));
@@ -371,7 +383,9 @@ void Settings::handlePostConfigPage() {
     }
 
     copyString(this->_data.ssid, ssid.c_str());
-    if (!passphrase.isEmpty()) {
+    if (open_network) {
+        this->_data.passphrase[0] = 0;
+    } else if (!passphrase.isEmpty()) {
         copyString(this->_data.passphrase, passphrase.c_str());
     }
     copyString(this->_data.hostname, hostname.c_str());
@@ -457,6 +471,7 @@ void Settings::_sendConfigPageHtml(const std::function<void()> &inner) {
                 "fieldset{border:1px solid #000;border-radius:0.5rem;margin:0;margin-bottom:0.5rem;width:100%;box-sizing:border-box;}"
                 "label{display:block;font-size:1rem;margin:0.25rem 0;padding:0.25rem;}"
                 "input{display:block;font-size:1rem;margin:0.5rem 0;padding:0.25rem;width:100%;box-sizing:border-box;}"
+                "label input{display:inline;width:auto;margin:0 0.5rem 0 0;}"
                 "button{font-size:1rem;margin:1em 0 0 0;border:0;padding:1rem;width:100%;border-radius:0.5rem;background-color:#323f77;color:#fff;}"
             "</style>"
         "</head>"
@@ -521,4 +536,16 @@ void Settings::_sendTextInput(const char *label, const char *name, uint16_t max_
 
 void Settings::_sendPasswordInput(const char *label, const char *name, uint16_t max_length, const char *value) {
     this->_sendInput("password", label, name, max_length, value);
+}
+
+void Settings::_sendCheckbox(const char *label, const char *name, bool checked) {
+    String content = F(
+        "<label><input type=\"checkbox\" name=\"{n}\" value=\"1\"{c}/>{l}</label>"
+    );
+
+    content.replace(F("{n}"), name);
+    content.replace(F("{c}"), checked ? F(" checked") : F(""));
+    content.replace(F("{l}"), label);
+
+    this->_web_server.sendContent(content);
 }

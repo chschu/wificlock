@@ -85,6 +85,7 @@ private:
     void _sendInput(const char *type, const char *label, const char *name, uint16_t maxLength, const char *value);
     void _sendTextInput(const char *label, const char *name, uint16_t max_length, const char *value);
     void _sendPasswordInput(const char *label, const char *name, uint16_t max_length, const char *value);
+    void _sendCheckbox(const char *label, const char *name, bool checked);
 };
 
 #endif
