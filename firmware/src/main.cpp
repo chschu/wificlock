@@ -39,24 +39,31 @@ WiFiEventHandler got_ip;
 volatile bool ota_start_requested = false;
 bool ota_started = false;
 
+std::shared_ptr<OtaApp> ota_app;
+
+// set by the OTA error handler and shown from loop(), because auth errors are reported from the
+// UDP receive callback in the SDK context, where delay() busy-waits and blocking trips the watchdog
+volatile int16_t ota_pending_error = -1;
+
 // how long an OTA error stays on the display, and when the current one was shown (0 if none)
 #define OTA_ERROR_DISPLAY_MILLIS 3000
 uint32_t ota_error_millis = 0;
 
 void setupOta() {
-    auto ota_app = std::make_shared<OtaApp>();
+    ota_app = std::make_shared<OtaApp>();
 
     ArduinoOTA.setHostname(settings.getData().hostname);
     ArduinoOTA.setPasswordHash(OTA_PASSWORD_MD5);
 
-    ArduinoOTA.onStart([ota_app] {
+    ArduinoOTA.onStart([] {
         // the app is reused for every update, so clear the error of a previous one
         ota_app->reset();
+        ota_pending_error = -1;
         ota_error_millis = 0;
         app_controller.setOverrideApp(ota_app);
         app_controller.update();
     });
-    ArduinoOTA.onProgress([ota_app](unsigned int progress, unsigned int total) {
+    ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
         // update() blocks loop(), so refresh the display from here, but only when the percentage changes
         static uint8_t last_percent = 255;
         uint8_t percent = total ? (uint64_t) progress * 100 / total : 0;
@@ -66,13 +73,9 @@ void setupOta() {
             app_controller.update();
         }
     });
-    ArduinoOTA.onError([ota_app](ota_error_t error) {
-        // show the error briefly, loop() returns to normal operation afterwards;
-        // auth and begin errors are reported before onStart, so the app may not be shown yet
-        ota_app->reset();
-        ota_app->setError(error);
-        app_controller.setOverrideApp(ota_app);
-        ota_error_millis = millis() | 1; // never 0, which means "no error shown"
+    ArduinoOTA.onError([](ota_error_t error) {
+        // only record the error, this may run in the SDK context (see ota_pending_error)
+        ota_pending_error = error;
     });
 
     ArduinoOTA.begin();
@@ -142,6 +145,14 @@ void loop() {
     }
     if (ota_started) {
         ArduinoOTA.handle();
+    }
+    if (ota_pending_error >= 0) {
+        // show the error briefly; auth and begin errors are reported before onStart, so the app may not be shown yet
+        ota_app->reset();
+        ota_app->setError(ota_pending_error);
+        ota_pending_error = -1;
+        app_controller.setOverrideApp(ota_app);
+        ota_error_millis = millis() | 1; // never 0, which means "no error shown"
     }
     if (ota_error_millis && millis() - ota_error_millis >= OTA_ERROR_DISPLAY_MILLIS) {
         ota_error_millis = 0;
