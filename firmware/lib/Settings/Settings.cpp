@@ -14,6 +14,17 @@
 
 const char SETTINGS_PAGE_URI[] PROGMEM = "/_captive/config";
 
+/**
+ * Copies a string into a char array, truncating it if necessary.
+ * Unlike strncpy(dst, src, sizeof(dst)), the result is always null-terminated.
+ * The remainder of the array is zero-filled, so persistent records have no undefined bytes.
+ */
+template<size_t N>
+static void copyString(char (&dst)[N], const char *src) {
+    strncpy(dst, src, N - 1);
+    dst[N - 1] = 0;
+}
+
 struct SettingsPersistentDataHeader {
     uint32_t magic = 0;
     uint16_t version = 0;
@@ -33,10 +44,10 @@ struct SettingsDataPersistentV1 {
         header.version = VERSION;
         ssid[0] = 0;
         passphrase[0] = 0;
-        strncpy(sntp_server[0], "0.de.pool.ntp.org", sizeof(sntp_server[0]));
-        strncpy(sntp_server[1], "1.de.pool.ntp.org", sizeof(sntp_server[1]));
-        strncpy(sntp_server[2], "2.de.pool.ntp.org", sizeof(sntp_server[2]));
-        strncpy(tz, "CET-1CEST,M3.5.0,M10.5.0/3", sizeof(tz));
+        copyString(sntp_server[0], "0.de.pool.ntp.org");
+        copyString(sntp_server[1], "1.de.pool.ntp.org");
+        copyString(sntp_server[2], "2.de.pool.ntp.org");
+        copyString(tz, "CET-1CEST,M3.5.0,M10.5.0/3");
     }
 } __attribute__((packed));
 
@@ -53,16 +64,16 @@ struct SettingsDataPersistentV2 {
     void migrateFrom(const SettingsDataPersistentV1 &v1) {
         header.magic = SETTINGS_MAGIC;
         header.version = VERSION;
-        strncpy(ssid, v1.ssid, sizeof(ssid));
-        strncpy(passphrase, v1.passphrase, sizeof(passphrase));
-        strncpy(sntp_server[0], v1.sntp_server[0], sizeof(sntp_server[0]));
-        strncpy(sntp_server[1], v1.sntp_server[1], sizeof(sntp_server[1]));
-        strncpy(sntp_server[2], v1.sntp_server[2], sizeof(sntp_server[2]));
-        strncpy(tz, v1.tz, sizeof(tz));
+        copyString(ssid, v1.ssid);
+        copyString(passphrase, v1.passphrase);
+        copyString(sntp_server[0], v1.sntp_server[0]);
+        copyString(sntp_server[1], v1.sntp_server[1]);
+        copyString(sntp_server[2], v1.sntp_server[2]);
+        copyString(tz, v1.tz);
 
         char newHostname[17];
         snprintf_P(newHostname, sizeof(newHostname), PSTR("wificlock-%06x"), ESP.getChipId() & 0xFFFFFF);
-        strncpy(hostname, newHostname, sizeof(hostname));
+        copyString(hostname, newHostname);
     }
 } __attribute__((packed));
 
@@ -80,13 +91,13 @@ struct SettingsDataPersistentV3 {
     void migrateFrom(const SettingsDataPersistentV2 &v2) {
         header.magic = SETTINGS_MAGIC;
         header.version = VERSION;
-        strncpy(ssid, v2.ssid, sizeof(ssid));
-        strncpy(passphrase, v2.passphrase, sizeof(passphrase));
-        strncpy(hostname, v2.hostname, sizeof(hostname));
-        strncpy(sntp_server[0], v2.sntp_server[0], sizeof(sntp_server[0]));
-        strncpy(sntp_server[1], v2.sntp_server[1], sizeof(sntp_server[1]));
-        strncpy(sntp_server[2], v2.sntp_server[2], sizeof(sntp_server[2]));
-        strncpy(tz, v2.tz, sizeof(tz));
+        copyString(ssid, v2.ssid);
+        copyString(passphrase, v2.passphrase);
+        copyString(hostname, v2.hostname);
+        copyString(sntp_server[0], v2.sntp_server[0]);
+        copyString(sntp_server[1], v2.sntp_server[1]);
+        copyString(sntp_server[2], v2.sntp_server[2]);
+        copyString(tz, v2.tz);
         brightness = SETTINGS_DEFAULT_BRIGHTNESS;
     }
 } __attribute__((packed));
@@ -95,13 +106,13 @@ using SettingsDataPersistentLatest = SettingsDataPersistentV3;
 
 SettingsData createTransientFromPersistent(const SettingsDataPersistentLatest &persistent) {
     SettingsData transient;
-    strncpy(transient.ssid, persistent.ssid, sizeof(transient.ssid));
-    strncpy(transient.passphrase, persistent.passphrase, sizeof(transient.passphrase));
-    strncpy(transient.hostname, persistent.hostname, sizeof(transient.hostname));
-    strncpy(transient.sntp_server[0], persistent.sntp_server[0], sizeof(transient.sntp_server[0]));
-    strncpy(transient.sntp_server[1], persistent.sntp_server[1], sizeof(transient.sntp_server[1]));
-    strncpy(transient.sntp_server[2], persistent.sntp_server[2], sizeof(transient.sntp_server[2]));
-    strncpy(transient.tz, persistent.tz, sizeof(transient.tz));
+    copyString(transient.ssid, persistent.ssid);
+    copyString(transient.passphrase, persistent.passphrase);
+    copyString(transient.hostname, persistent.hostname);
+    copyString(transient.sntp_server[0], persistent.sntp_server[0]);
+    copyString(transient.sntp_server[1], persistent.sntp_server[1]);
+    copyString(transient.sntp_server[2], persistent.sntp_server[2]);
+    copyString(transient.tz, persistent.tz);
     transient.brightness = persistent.brightness;
     return transient;
 }
@@ -110,13 +121,13 @@ SettingsDataPersistentLatest createPersistentFromTransient(const SettingsData &t
     SettingsDataPersistentLatest persistent;
     persistent.header.magic = SETTINGS_MAGIC;
     persistent.header.version = SettingsDataPersistentLatest::VERSION;
-    strncpy(persistent.ssid, transient.ssid, sizeof(persistent.ssid));
-    strncpy(persistent.passphrase, transient.passphrase, sizeof(persistent.passphrase));
-    strncpy(persistent.hostname, transient.hostname, sizeof(persistent.hostname));
-    strncpy(persistent.sntp_server[0], transient.sntp_server[0], sizeof(persistent.sntp_server[0]));
-    strncpy(persistent.sntp_server[1], transient.sntp_server[1], sizeof(persistent.sntp_server[1]));
-    strncpy(persistent.sntp_server[2], transient.sntp_server[2], sizeof(persistent.sntp_server[2]));
-    strncpy(persistent.tz, transient.tz, sizeof(persistent.tz));
+    copyString(persistent.ssid, transient.ssid);
+    copyString(persistent.passphrase, transient.passphrase);
+    copyString(persistent.hostname, transient.hostname);
+    copyString(persistent.sntp_server[0], transient.sntp_server[0]);
+    copyString(persistent.sntp_server[1], transient.sntp_server[1]);
+    copyString(persistent.sntp_server[2], transient.sntp_server[2]);
+    copyString(persistent.tz, transient.tz);
     persistent.brightness = transient.brightness;
     return persistent;
 }
@@ -285,17 +296,38 @@ void Settings::handlePostConfigPage() {
     const String &sntp_server_2 = this->_web_server.arg(SETTINGS_SNTP_SERVER_2_PARAM_NAME);
     const String &tz = this->_web_server.arg(SETTINGS_TZ_PARAM_NAME);
 
-    // TODO validate params
-
-    strncpy(this->_data.ssid, ssid.c_str(), sizeof(this->_data.ssid));
-    if (!passphrase.isEmpty()) {
-        strncpy(this->_data.passphrase, passphrase.c_str(), sizeof(this->_data.passphrase));
+    // the maxlength attributes are not enough, they count characters instead of UTF-8 bytes
+    const struct {
+        const String &value;
+        unsigned int max_length;
+        const char *label;
+    } fields[] = {
+        { ssid, SETTINGS_SSID_MAX_LENGTH, "SSID" },
+        { passphrase, SETTINGS_PASSPHRASE_MAX_LENGTH, "Passphrase" },
+        { hostname, SETTINGS_HOSTNAME_MAX_LENGTH, "Hostname" },
+        { sntp_server_0, SETTINGS_SNTP_SERVER_MAX_LENGTH, "SNTP Server (primary)" },
+        { sntp_server_1, SETTINGS_SNTP_SERVER_MAX_LENGTH, "SNTP Server (1st fallback)" },
+        { sntp_server_2, SETTINGS_SNTP_SERVER_MAX_LENGTH, "SNTP Server (2nd fallback)" },
+        { tz, SETTINGS_TZ_MAX_LENGTH, "TZ" },
+    };
+    for (const auto &field : fields) {
+        if (field.value.length() > field.max_length) {
+            char message[80];
+            snprintf_P(message, sizeof(message), PSTR("%s is longer than %u bytes."), field.label, field.max_length);
+            this->_web_server.send(400, "text/plain", message);
+            return;
+        }
     }
-    strncpy(this->_data.hostname, hostname.c_str(), sizeof(this->_data.hostname));
-    strncpy(this->_data.sntp_server[0], sntp_server_0.c_str(), sizeof(this->_data.sntp_server[0]));
-    strncpy(this->_data.sntp_server[1], sntp_server_1.c_str(), sizeof(this->_data.sntp_server[1]));
-    strncpy(this->_data.sntp_server[2], sntp_server_2.c_str(), sizeof(this->_data.sntp_server[2]));
-    strncpy(this->_data.tz, tz.c_str(), sizeof(this->_data.tz));
+
+    copyString(this->_data.ssid, ssid.c_str());
+    if (!passphrase.isEmpty()) {
+        copyString(this->_data.passphrase, passphrase.c_str());
+    }
+    copyString(this->_data.hostname, hostname.c_str());
+    copyString(this->_data.sntp_server[0], sntp_server_0.c_str());
+    copyString(this->_data.sntp_server[1], sntp_server_1.c_str());
+    copyString(this->_data.sntp_server[2], sntp_server_2.c_str());
+    copyString(this->_data.tz, tz.c_str());
 
     this->save();
 
