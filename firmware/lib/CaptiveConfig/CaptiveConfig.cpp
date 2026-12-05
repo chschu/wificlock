@@ -253,7 +253,7 @@ void CaptiveConfig::handlePostConfigPage() {
     }
     strncpy(this->_data.hostname, hostname.c_str(), sizeof(this->_data.hostname));
     strncpy(this->_data.sntp_server[0], sntp_server_0.c_str(), sizeof(this->_data.sntp_server[0]));
-    strncpy(this->_data.sntp_server[0], sntp_server_1.c_str(), sizeof(this->_data.sntp_server[1]));
+    strncpy(this->_data.sntp_server[1], sntp_server_1.c_str(), sizeof(this->_data.sntp_server[1]));
     strncpy(this->_data.sntp_server[2], sntp_server_2.c_str(), sizeof(this->_data.sntp_server[2]));
     strncpy(this->_data.tz, tz.c_str(), sizeof(this->_data.tz));
 
