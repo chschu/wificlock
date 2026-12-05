@@ -6,7 +6,7 @@
 #include <memory>
 
 #include <HT16K33.h>
-#include <CaptiveConfig.h>
+#include <Settings.h>
 #include <SevenSegment.h>
 
 #include <AppController.h>
@@ -26,7 +26,7 @@
 
 DNSServer dns_server;
 ESP8266WebServer web_server(80);
-CaptiveConfig captive_config(dns_server, web_server);
+Settings settings(dns_server, web_server);
 HT16K33 display(0x70);
 AppController app_controller(display);
 
@@ -42,7 +42,7 @@ bool ota_started = false;
 void setupOta() {
     auto ota_app = std::make_shared<OtaApp>();
 
-    ArduinoOTA.setHostname(captive_config.getData().hostname);
+    ArduinoOTA.setHostname(settings.getData().hostname);
     ArduinoOTA.setPasswordHash(OTA_PASSWORD_MD5);
 
     ArduinoOTA.onStart([ota_app] {
@@ -82,9 +82,9 @@ void setup() {
     snprintf_P(ap_ssid, sizeof(ap_ssid), PSTR("CL-%08u"), ESP.getChipId());
     snprintf_P(ap_passphrase, sizeof(ap_passphrase), PSTR("%08u"), (ESP.getChipId() ^ ESP.getFlashChipId()) % 100000000U);
 
-    captive_config.begin(ap_ssid, ap_passphrase, force_config_mode);
+    settings.begin(ap_ssid, ap_passphrase, force_config_mode);
 
-    if (captive_config.isConfigMode()) {
+    if (settings.isConfigMode()) {
         char ap_ssid_scroller[16];
         snprintf_P(ap_ssid_scroller, sizeof(ap_ssid_scroller), PSTR("- %s -"), ap_ssid);
         auto ap_ssid_scroller_app = std::make_shared<ScrollerApp>(ap_ssid_scroller, 500);
@@ -98,7 +98,7 @@ void setup() {
     } else {
         // configure time stuff when we got an IP
         got_ip = WiFi.onStationModeGotIP([](const WiFiEventStationModeGotIP &event) {
-            const CaptiveConfigData &data = captive_config.getData();
+            const SettingsData &data = settings.getData();
             configTime(data.tz, data.sntp_server[0], data.sntp_server[1], data.sntp_server[2]);
             ota_start_requested = true;
         });
@@ -112,9 +112,9 @@ void setup() {
         });
 
         app_controller.addApp(clock_app);
-        auto brightness_app = std::make_shared<BrightnessApp>(captive_config.getData().brightness, [](uint8_t brightness) {
-            captive_config.setBrightness(brightness);
-            captive_config.save();
+        auto brightness_app = std::make_shared<BrightnessApp>(settings.getData().brightness, [](uint8_t brightness) {
+            settings.setBrightness(brightness);
+            settings.save();
         });
 
         app_controller.addApp(brightness_app);
@@ -122,7 +122,7 @@ void setup() {
 }
 
 void loop() {
-    captive_config.doLoop();
+    settings.doLoop();
 
     if (ota_start_requested && !ota_started) {
         setupOta();

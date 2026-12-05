@@ -1,35 +1,35 @@
 #include <time.h>
 
-#include "CaptiveConfig.h"
+#include "Settings.h"
 
-#define CAPTIVE_CONFIG_MAGIC 0x51d3b00b
+#define SETTINGS_MAGIC 0x51d3b00b
 
-#define CAPTIVE_CONFIG_SSID_PARAM_NAME "ssid"
-#define CAPTIVE_CONFIG_PASSPHRASE_PARAM_NAME "passphrase"
-#define CAPTIVE_CONFIG_HOSTNAME_PARAM_NAME "hostname"
-#define CAPTIVE_CONFIG_SNTP_SERVER_0_PARAM_NAME "sntp-server-0"
-#define CAPTIVE_CONFIG_SNTP_SERVER_1_PARAM_NAME "sntp-server-1"
-#define CAPTIVE_CONFIG_SNTP_SERVER_2_PARAM_NAME "sntp-server-2"
-#define CAPTIVE_CONFIG_TZ_PARAM_NAME "tz"
+#define SETTINGS_SSID_PARAM_NAME "ssid"
+#define SETTINGS_PASSPHRASE_PARAM_NAME "passphrase"
+#define SETTINGS_HOSTNAME_PARAM_NAME "hostname"
+#define SETTINGS_SNTP_SERVER_0_PARAM_NAME "sntp-server-0"
+#define SETTINGS_SNTP_SERVER_1_PARAM_NAME "sntp-server-1"
+#define SETTINGS_SNTP_SERVER_2_PARAM_NAME "sntp-server-2"
+#define SETTINGS_TZ_PARAM_NAME "tz"
 
-const char CAPTIVE_CONFIG_PAGE_URI[] PROGMEM = "/_captive/config";
+const char SETTINGS_PAGE_URI[] PROGMEM = "/_captive/config";
 
-struct CaptiveConfigPersistentDataHeader {
+struct SettingsPersistentDataHeader {
     uint32_t magic = 0;
     uint16_t version = 0;
 } __attribute__((packed));
 
-struct CaptiveConfigDataPersistentV1 {
+struct SettingsDataPersistentV1 {
     static const uint16_t VERSION = 1;
 
-    CaptiveConfigPersistentDataHeader header;
-    char ssid[CAPTIVE_CONFIG_SSID_MAX_LENGTH + 1];
-    char passphrase[CAPTIVE_CONFIG_PASSPHRASE_MAX_LENGTH + 1];
-    char sntp_server[3][CAPTIVE_CONFIG_SNTP_SERVER_MAX_LENGTH + 1];
-    char tz[CAPTIVE_CONFIG_TZ_MAX_LENGTH + 1];
+    SettingsPersistentDataHeader header;
+    char ssid[SETTINGS_SSID_MAX_LENGTH + 1];
+    char passphrase[SETTINGS_PASSPHRASE_MAX_LENGTH + 1];
+    char sntp_server[3][SETTINGS_SNTP_SERVER_MAX_LENGTH + 1];
+    char tz[SETTINGS_TZ_MAX_LENGTH + 1];
 
     void init() {
-        header.magic = CAPTIVE_CONFIG_MAGIC;
+        header.magic = SETTINGS_MAGIC;
         header.version = VERSION;
         ssid[0] = 0;
         passphrase[0] = 0;
@@ -40,18 +40,18 @@ struct CaptiveConfigDataPersistentV1 {
     }
 } __attribute__((packed));
 
-struct CaptiveConfigDataPersistentV2 {
+struct SettingsDataPersistentV2 {
     static const uint16_t VERSION = 2;
 
-    CaptiveConfigPersistentDataHeader header;
-    char ssid[CAPTIVE_CONFIG_SSID_MAX_LENGTH + 1];
-    char passphrase[CAPTIVE_CONFIG_PASSPHRASE_MAX_LENGTH + 1];
-    char hostname[CAPTIVE_CONFIG_HOSTNAME_MAX_LENGTH + 1];
-    char sntp_server[3][CAPTIVE_CONFIG_SNTP_SERVER_MAX_LENGTH + 1];
-    char tz[CAPTIVE_CONFIG_TZ_MAX_LENGTH + 1];
+    SettingsPersistentDataHeader header;
+    char ssid[SETTINGS_SSID_MAX_LENGTH + 1];
+    char passphrase[SETTINGS_PASSPHRASE_MAX_LENGTH + 1];
+    char hostname[SETTINGS_HOSTNAME_MAX_LENGTH + 1];
+    char sntp_server[3][SETTINGS_SNTP_SERVER_MAX_LENGTH + 1];
+    char tz[SETTINGS_TZ_MAX_LENGTH + 1];
 
-    void migrateFrom(const CaptiveConfigDataPersistentV1 &v1) {
-        header.magic = CAPTIVE_CONFIG_MAGIC;
+    void migrateFrom(const SettingsDataPersistentV1 &v1) {
+        header.magic = SETTINGS_MAGIC;
         header.version = VERSION;
         strncpy(ssid, v1.ssid, sizeof(ssid));
         strncpy(passphrase, v1.passphrase, sizeof(passphrase));
@@ -66,19 +66,19 @@ struct CaptiveConfigDataPersistentV2 {
     }
 } __attribute__((packed));
 
-struct CaptiveConfigDataPersistentV3 {
+struct SettingsDataPersistentV3 {
     static const uint16_t VERSION = 3;
 
-    CaptiveConfigPersistentDataHeader header;
-    char ssid[CAPTIVE_CONFIG_SSID_MAX_LENGTH + 1];
-    char passphrase[CAPTIVE_CONFIG_PASSPHRASE_MAX_LENGTH + 1];
-    char hostname[CAPTIVE_CONFIG_HOSTNAME_MAX_LENGTH + 1];
-    char sntp_server[3][CAPTIVE_CONFIG_SNTP_SERVER_MAX_LENGTH + 1];
-    char tz[CAPTIVE_CONFIG_TZ_MAX_LENGTH + 1];
+    SettingsPersistentDataHeader header;
+    char ssid[SETTINGS_SSID_MAX_LENGTH + 1];
+    char passphrase[SETTINGS_PASSPHRASE_MAX_LENGTH + 1];
+    char hostname[SETTINGS_HOSTNAME_MAX_LENGTH + 1];
+    char sntp_server[3][SETTINGS_SNTP_SERVER_MAX_LENGTH + 1];
+    char tz[SETTINGS_TZ_MAX_LENGTH + 1];
     uint8_t brightness;
 
-    void migrateFrom(const CaptiveConfigDataPersistentV2 &v2) {
-        header.magic = CAPTIVE_CONFIG_MAGIC;
+    void migrateFrom(const SettingsDataPersistentV2 &v2) {
+        header.magic = SETTINGS_MAGIC;
         header.version = VERSION;
         strncpy(ssid, v2.ssid, sizeof(ssid));
         strncpy(passphrase, v2.passphrase, sizeof(passphrase));
@@ -87,14 +87,14 @@ struct CaptiveConfigDataPersistentV3 {
         strncpy(sntp_server[1], v2.sntp_server[1], sizeof(sntp_server[1]));
         strncpy(sntp_server[2], v2.sntp_server[2], sizeof(sntp_server[2]));
         strncpy(tz, v2.tz, sizeof(tz));
-        brightness = CAPTIVE_CONFIG_DEFAULT_BRIGHTNESS;
+        brightness = SETTINGS_DEFAULT_BRIGHTNESS;
     }
 } __attribute__((packed));
 
-using CaptiveConfigDataPersistentLatest = CaptiveConfigDataPersistentV3;
+using SettingsDataPersistentLatest = SettingsDataPersistentV3;
 
-CaptiveConfigData createTransientFromPersistent(const CaptiveConfigDataPersistentLatest &persistent) {
-    CaptiveConfigData transient;
+SettingsData createTransientFromPersistent(const SettingsDataPersistentLatest &persistent) {
+    SettingsData transient;
     strncpy(transient.ssid, persistent.ssid, sizeof(transient.ssid));
     strncpy(transient.passphrase, persistent.passphrase, sizeof(transient.passphrase));
     strncpy(transient.hostname, persistent.hostname, sizeof(transient.hostname));
@@ -106,10 +106,10 @@ CaptiveConfigData createTransientFromPersistent(const CaptiveConfigDataPersisten
     return transient;
 }
 
-CaptiveConfigDataPersistentLatest createPersistentFromTransient(const CaptiveConfigData &transient) {
-    CaptiveConfigDataPersistentLatest persistent;
-    persistent.header.magic = CAPTIVE_CONFIG_MAGIC;
-    persistent.header.version = CaptiveConfigDataPersistentLatest::VERSION;
+SettingsDataPersistentLatest createPersistentFromTransient(const SettingsData &transient) {
+    SettingsDataPersistentLatest persistent;
+    persistent.header.magic = SETTINGS_MAGIC;
+    persistent.header.version = SettingsDataPersistentLatest::VERSION;
     strncpy(persistent.ssid, transient.ssid, sizeof(persistent.ssid));
     strncpy(persistent.passphrase, transient.passphrase, sizeof(persistent.passphrase));
     strncpy(persistent.hostname, transient.hostname, sizeof(persistent.hostname));
@@ -121,12 +121,12 @@ CaptiveConfigDataPersistentLatest createPersistentFromTransient(const CaptiveCon
     return persistent;
 }
 
-CaptiveConfig::CaptiveConfig(DNSServer &dns_server, ESP8266WebServer &web_server)
+Settings::Settings(DNSServer &dns_server, ESP8266WebServer &web_server)
     : _dns_server(dns_server), _web_server(web_server) {
 }
 
-void CaptiveConfig::begin(const char *ap_ssid, const char *ap_passphrase, bool force_config_mode) {
-    CaptiveConfigPersistentDataHeader header;
+void Settings::begin(const char *ap_ssid, const char *ap_passphrase, bool force_config_mode) {
+    SettingsPersistentDataHeader header;
     EEPROM.begin(sizeof(header));
     EEPROM.get(0, header);
     EEPROM.end();
@@ -134,49 +134,49 @@ void CaptiveConfig::begin(const char *ap_ssid, const char *ap_passphrase, bool f
     uint16_t cur_version = 0;
 
     // initialize or read version 1
-    CaptiveConfigDataPersistentV1 v1;
-    if (header.magic != CAPTIVE_CONFIG_MAGIC) {
+    SettingsDataPersistentV1 v1;
+    if (header.magic != SETTINGS_MAGIC) {
         // initialize config if magic number is not found in EEPROM
         v1.init();
-        cur_version = CaptiveConfigDataPersistentV1::VERSION;
-    } else if (header.version == CaptiveConfigDataPersistentV1::VERSION) {
+        cur_version = SettingsDataPersistentV1::VERSION;
+    } else if (header.version == SettingsDataPersistentV1::VERSION) {
         EEPROM.begin(sizeof(v1));
         EEPROM.get(0, v1);
         EEPROM.end();
-        cur_version = CaptiveConfigDataPersistentV1::VERSION;
+        cur_version = SettingsDataPersistentV1::VERSION;
     }
 
     // migrate or read version 2
-    CaptiveConfigDataPersistentV2 v2;
-    if (cur_version == CaptiveConfigDataPersistentV1::VERSION) {
+    SettingsDataPersistentV2 v2;
+    if (cur_version == SettingsDataPersistentV1::VERSION) {
         v2.migrateFrom(v1);
-        cur_version = CaptiveConfigDataPersistentV2::VERSION;
-    } else if (header.version == CaptiveConfigDataPersistentV2::VERSION) {
+        cur_version = SettingsDataPersistentV2::VERSION;
+    } else if (header.version == SettingsDataPersistentV2::VERSION) {
         EEPROM.begin(sizeof(v2));
         EEPROM.get(0, v2);
         EEPROM.end();
-        cur_version = CaptiveConfigDataPersistentV2::VERSION;
+        cur_version = SettingsDataPersistentV2::VERSION;
     }
 
     // migrate or read version 3
-    CaptiveConfigDataPersistentV3 v3;
-    if (cur_version == CaptiveConfigDataPersistentV2::VERSION) {
+    SettingsDataPersistentV3 v3;
+    if (cur_version == SettingsDataPersistentV2::VERSION) {
         v3.migrateFrom(v2);
-        cur_version = CaptiveConfigDataPersistentV3::VERSION;
-    } else if (header.version == CaptiveConfigDataPersistentV3::VERSION) {
+        cur_version = SettingsDataPersistentV3::VERSION;
+    } else if (header.version == SettingsDataPersistentV3::VERSION) {
         EEPROM.begin(sizeof(v3));
         EEPROM.get(0, v3);
         EEPROM.end();
-        cur_version = CaptiveConfigDataPersistentV3::VERSION;
+        cur_version = SettingsDataPersistentV3::VERSION;
     }
 
     // reset default config if version is not latest after migration
-    if (cur_version != CaptiveConfigDataPersistentLatest::VERSION) {
+    if (cur_version != SettingsDataPersistentLatest::VERSION) {
         v1.init();
         v2.migrateFrom(v1);
         v3.migrateFrom(v2);
     }
-    CaptiveConfigDataPersistentLatest latest = v3;
+    SettingsDataPersistentLatest latest = v3;
 
     // convert to transient representation
     this->_data = createTransientFromPersistent(latest);
@@ -206,12 +206,12 @@ void CaptiveConfig::begin(const char *ap_ssid, const char *ap_passphrase, bool f
                 this->handleNotFound();
             }
         });
-        this->_web_server.on(FPSTR(CAPTIVE_CONFIG_PAGE_URI), HTTP_GET, [this] {
+        this->_web_server.on(FPSTR(SETTINGS_PAGE_URI), HTTP_GET, [this] {
             if (!this->handleCaptivePortal()) {
                 this->handleGetConfigPage();
             }
         });
-        this->_web_server.on(FPSTR(CAPTIVE_CONFIG_PAGE_URI), HTTP_POST, [this] {
+        this->_web_server.on(FPSTR(SETTINGS_PAGE_URI), HTTP_POST, [this] {
             if (!this->handleCaptivePortal()) {
                 this->handlePostConfigPage();
             }
@@ -227,11 +227,11 @@ void CaptiveConfig::begin(const char *ap_ssid, const char *ap_passphrase, bool f
     }
 }
 
-bool CaptiveConfig::handleCaptivePortal() {
+bool Settings::handleCaptivePortal() {
     String host = this->_web_server.hostHeader();
     String local_ip = this->_web_server.client().localIP().toString();
     if (host != local_ip) {
-        this->_web_server.sendHeader(String(F("Location")), String(F("http://")) + local_ip + String(FPSTR(CAPTIVE_CONFIG_PAGE_URI)));
+        this->_web_server.sendHeader(String(F("Location")), String(F("http://")) + local_ip + String(FPSTR(SETTINGS_PAGE_URI)));
         this->_web_server.setContentLength(0);
         this->_web_server.send(302, "text/plain", "");
         return true;
@@ -239,11 +239,11 @@ bool CaptiveConfig::handleCaptivePortal() {
     return false;
 }
 
-void CaptiveConfig::handleNotFound() {
+void Settings::handleNotFound() {
     this->_web_server.send(404, "text/plain", "");
 }
 
-void CaptiveConfig::handleGetConfigPage() {
+void Settings::handleGetConfigPage() {
     if (this->handleCaptivePortal()) {
         return;
     }
@@ -256,15 +256,15 @@ void CaptiveConfig::handleGetConfigPage() {
 
     this->_sendConfigPageHtml([this] {
         this->_sendFieldset("WiFi", [this]() {
-            this->_sendTextInput("SSID", CAPTIVE_CONFIG_SSID_PARAM_NAME, CAPTIVE_CONFIG_SSID_MAX_LENGTH, this->_data.ssid);
-            this->_sendPasswordInput("Passphrase (empty to keep)", CAPTIVE_CONFIG_PASSPHRASE_PARAM_NAME, CAPTIVE_CONFIG_PASSPHRASE_MAX_LENGTH, "");
-            this->_sendTextInput("Hostname", CAPTIVE_CONFIG_HOSTNAME_PARAM_NAME, CAPTIVE_CONFIG_HOSTNAME_MAX_LENGTH, this->_data.hostname);
+            this->_sendTextInput("SSID", SETTINGS_SSID_PARAM_NAME, SETTINGS_SSID_MAX_LENGTH, this->_data.ssid);
+            this->_sendPasswordInput("Passphrase (empty to keep)", SETTINGS_PASSPHRASE_PARAM_NAME, SETTINGS_PASSPHRASE_MAX_LENGTH, "");
+            this->_sendTextInput("Hostname", SETTINGS_HOSTNAME_PARAM_NAME, SETTINGS_HOSTNAME_MAX_LENGTH, this->_data.hostname);
         });
         this->_sendFieldset("Time", [this]() {
-            this->_sendTextInput("SNTP Server (primary)", CAPTIVE_CONFIG_SNTP_SERVER_0_PARAM_NAME, CAPTIVE_CONFIG_SNTP_SERVER_MAX_LENGTH, this->_data.sntp_server[0]);
-            this->_sendTextInput("SNTP Server (1st fallback)", CAPTIVE_CONFIG_SNTP_SERVER_1_PARAM_NAME, CAPTIVE_CONFIG_SNTP_SERVER_MAX_LENGTH, this->_data.sntp_server[1]);
-            this->_sendTextInput("SNTP Server (2nd fallback)", CAPTIVE_CONFIG_SNTP_SERVER_2_PARAM_NAME, CAPTIVE_CONFIG_SNTP_SERVER_MAX_LENGTH, this->_data.sntp_server[2]);
-            this->_sendTextInput("TZ", CAPTIVE_CONFIG_TZ_PARAM_NAME, CAPTIVE_CONFIG_TZ_MAX_LENGTH, this->_data.tz);
+            this->_sendTextInput("SNTP Server (primary)", SETTINGS_SNTP_SERVER_0_PARAM_NAME, SETTINGS_SNTP_SERVER_MAX_LENGTH, this->_data.sntp_server[0]);
+            this->_sendTextInput("SNTP Server (1st fallback)", SETTINGS_SNTP_SERVER_1_PARAM_NAME, SETTINGS_SNTP_SERVER_MAX_LENGTH, this->_data.sntp_server[1]);
+            this->_sendTextInput("SNTP Server (2nd fallback)", SETTINGS_SNTP_SERVER_2_PARAM_NAME, SETTINGS_SNTP_SERVER_MAX_LENGTH, this->_data.sntp_server[2]);
+            this->_sendTextInput("TZ", SETTINGS_TZ_PARAM_NAME, SETTINGS_TZ_MAX_LENGTH, this->_data.tz);
         });
     });
 
@@ -272,18 +272,18 @@ void CaptiveConfig::handleGetConfigPage() {
     this->_web_server.client().stop();
 }
 
-void CaptiveConfig::handlePostConfigPage() {
+void Settings::handlePostConfigPage() {
     if (this->handleCaptivePortal()) {
         return;
     }
 
-    const String &ssid = this->_web_server.arg(CAPTIVE_CONFIG_SSID_PARAM_NAME);
-    const String &passphrase = this->_web_server.arg(CAPTIVE_CONFIG_PASSPHRASE_PARAM_NAME);
-    const String &hostname = this->_web_server.arg(CAPTIVE_CONFIG_HOSTNAME_PARAM_NAME);
-    const String &sntp_server_0 = this->_web_server.arg(CAPTIVE_CONFIG_SNTP_SERVER_0_PARAM_NAME);
-    const String &sntp_server_1 = this->_web_server.arg(CAPTIVE_CONFIG_SNTP_SERVER_1_PARAM_NAME);
-    const String &sntp_server_2 = this->_web_server.arg(CAPTIVE_CONFIG_SNTP_SERVER_2_PARAM_NAME);
-    const String &tz = this->_web_server.arg(CAPTIVE_CONFIG_TZ_PARAM_NAME);
+    const String &ssid = this->_web_server.arg(SETTINGS_SSID_PARAM_NAME);
+    const String &passphrase = this->_web_server.arg(SETTINGS_PASSPHRASE_PARAM_NAME);
+    const String &hostname = this->_web_server.arg(SETTINGS_HOSTNAME_PARAM_NAME);
+    const String &sntp_server_0 = this->_web_server.arg(SETTINGS_SNTP_SERVER_0_PARAM_NAME);
+    const String &sntp_server_1 = this->_web_server.arg(SETTINGS_SNTP_SERVER_1_PARAM_NAME);
+    const String &sntp_server_2 = this->_web_server.arg(SETTINGS_SNTP_SERVER_2_PARAM_NAME);
+    const String &tz = this->_web_server.arg(SETTINGS_TZ_PARAM_NAME);
 
     // TODO validate params
 
@@ -308,7 +308,7 @@ void CaptiveConfig::handlePostConfigPage() {
         "<html lang=\"en\">"
         "<head>"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, user-scalable=no\"/>"
-            "<title>Captive Config Saved</title>"
+            "<title>Settings Saved</title>"
             "<style>"
                 "body{font-family:Verdana,sans-serif;padding:0.5em;}"
                 "div{border:1px solid #000;border-radius:0.5rem;margin:0;width:100%;box-sizing:border-box;}"
@@ -331,41 +331,41 @@ void CaptiveConfig::handlePostConfigPage() {
     ESP.restart();
 }
 
-const CaptiveConfigData &CaptiveConfig::getData() {
+const SettingsData &Settings::getData() {
     return this->_data;
 }
 
-void CaptiveConfig::setBrightness(uint8_t brightness) {
+void Settings::setBrightness(uint8_t brightness) {
     this->_data.brightness = brightness;
 }
 
-void CaptiveConfig::save() {
+void Settings::save() {
     // convert configuration to persistent EEPROM layout,
     // always write the complete record because EEPROM.commit() erases the whole flash sector
-    CaptiveConfigDataPersistentLatest persistent = createPersistentFromTransient(this->_data);
+    SettingsDataPersistentLatest persistent = createPersistentFromTransient(this->_data);
     EEPROM.begin(sizeof(persistent));
     EEPROM.put(0, persistent);
     EEPROM.end();
 }
 
-void CaptiveConfig::doLoop() {
+void Settings::doLoop() {
     if (this->_config_mode) {
         this->_dns_server.processNextRequest();
         this->_web_server.handleClient();
     }
 }
 
-bool CaptiveConfig::isConfigMode() {
+bool Settings::isConfigMode() {
     return this->_config_mode;
 }
 
-void CaptiveConfig::_sendConfigPageHtml(const std::function<void()> &inner) {
+void Settings::_sendConfigPageHtml(const std::function<void()> &inner) {
     this->_web_server.sendContent(F(
         "<!DOCTYPE html>"
         "<html lang=\"en\">"
         "<head>"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, user-scalable=no\"/>"
-            "<title>Captive Config</title>"
+            "<title>Settings</title>"
             "<style>"
                 "body{font-family:Verdana,sans-serif;padding:0.5em;}"
                 "fieldset{border:1px solid #000;border-radius:0.5rem;margin:0;margin-bottom:0.5rem;width:100%;box-sizing:border-box;}"
@@ -388,7 +388,7 @@ void CaptiveConfig::_sendConfigPageHtml(const std::function<void()> &inner) {
     ));
 }
 
-void CaptiveConfig::_sendFieldset(const char *legend, const std::function<void()> &inner) {
+void Settings::_sendFieldset(const char *legend, const std::function<void()> &inner) {
     String prefix = F(
         "<fieldset>"
             "<legend>{l}</legend>"
@@ -405,7 +405,7 @@ void CaptiveConfig::_sendFieldset(const char *legend, const std::function<void()
     ));
 }
 
-void CaptiveConfig::_sendInput(const char *type, const char *label, const char *name, uint16_t max_length, const char *value) {
+void Settings::_sendInput(const char *type, const char *label, const char *name, uint16_t max_length, const char *value) {
     static uint32_t next_id = 0;
     char id_str[11];
     snprintf_P(id_str, sizeof(id_str), PSTR("id%x"), next_id++);
@@ -428,10 +428,10 @@ void CaptiveConfig::_sendInput(const char *type, const char *label, const char *
     this->_web_server.sendContent(content);
 }
 
-void CaptiveConfig::_sendTextInput(const char *label, const char *name, uint16_t max_length, const char *value) {
+void Settings::_sendTextInput(const char *label, const char *name, uint16_t max_length, const char *value) {
     this->_sendInput("text", label, name, max_length, value);
 }
 
-void CaptiveConfig::_sendPasswordInput(const char *label, const char *name, uint16_t max_length, const char *value) {
+void Settings::_sendPasswordInput(const char *label, const char *name, uint16_t max_length, const char *value) {
     this->_sendInput("password", label, name, max_length, value);
 }

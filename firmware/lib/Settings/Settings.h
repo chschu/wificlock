@@ -1,30 +1,30 @@
-#ifndef _CAPTIVE_CONFIG_H
-#define _CAPTIVE_CONFIG_H
+#ifndef _SETTINGS_H
+#define _SETTINGS_H
 
 #include <DNSServer.h>
 #include <ESP8266WebServer.h>
 #include <EEPROM.h>
 
-#define CAPTIVE_CONFIG_SSID_MAX_LENGTH         32
-#define CAPTIVE_CONFIG_PASSPHRASE_MAX_LENGTH   63
-#define CAPTIVE_CONFIG_HOSTNAME_MAX_LENGTH     24
-#define CAPTIVE_CONFIG_SNTP_SERVER_MAX_LENGTH  63
-#define CAPTIVE_CONFIG_TZ_MAX_LENGTH           63
+#define SETTINGS_SSID_MAX_LENGTH         32
+#define SETTINGS_PASSPHRASE_MAX_LENGTH   63
+#define SETTINGS_HOSTNAME_MAX_LENGTH     24
+#define SETTINGS_SNTP_SERVER_MAX_LENGTH  63
+#define SETTINGS_TZ_MAX_LENGTH           63
 
-#define CAPTIVE_CONFIG_DEFAULT_BRIGHTNESS      4
+#define SETTINGS_DEFAULT_BRIGHTNESS      4
 
-struct CaptiveConfigData {
-    char ssid[CAPTIVE_CONFIG_SSID_MAX_LENGTH + 1];
-    char passphrase[CAPTIVE_CONFIG_PASSPHRASE_MAX_LENGTH + 1];
-    char hostname[CAPTIVE_CONFIG_HOSTNAME_MAX_LENGTH + 1];
-    char sntp_server[3][CAPTIVE_CONFIG_SNTP_SERVER_MAX_LENGTH + 1];
-    char tz[CAPTIVE_CONFIG_TZ_MAX_LENGTH + 1];
+struct SettingsData {
+    char ssid[SETTINGS_SSID_MAX_LENGTH + 1];
+    char passphrase[SETTINGS_PASSPHRASE_MAX_LENGTH + 1];
+    char hostname[SETTINGS_HOSTNAME_MAX_LENGTH + 1];
+    char sntp_server[3][SETTINGS_SNTP_SERVER_MAX_LENGTH + 1];
+    char tz[SETTINGS_TZ_MAX_LENGTH + 1];
     uint8_t brightness;
 };
 
-class CaptiveConfig {
+class Settings {
 public:
-    CaptiveConfig(DNSServer &dns_server, ESP8266WebServer &web_server);
+    Settings(DNSServer &dns_server, ESP8266WebServer &web_server);
 
     void begin(const char *ap_ssid, const char *ap_passphrase, bool force_config_mode);
     void doLoop();
@@ -58,7 +58,7 @@ public:
      */
     void handlePostConfigPage();
 
-    const CaptiveConfigData &getData();
+    const SettingsData &getData();
 
     /**
      * Sets the brightness level. Call save() to persist it.
@@ -76,7 +76,7 @@ private:
 
     bool _config_mode;
 
-    CaptiveConfigData _data;
+    SettingsData _data;
 
     void _sendConfigPageHtml(const std::function<void()> &inner);
     void _sendFieldset(const char *legend, const std::function<void()> &inner);
