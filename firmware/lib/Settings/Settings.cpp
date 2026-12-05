@@ -25,6 +25,24 @@ static void copyString(char (&dst)[N], const char *src) {
     dst[N - 1] = 0;
 }
 
+/**
+ * Escapes a string for use in HTML text or in a double-quoted attribute value.
+ */
+static String escapeHtml(const char *str) {
+    String escaped;
+    escaped.reserve(strlen(str));
+    for (const char *p = str; *p; p++) {
+        switch (*p) {
+        case '&': escaped += F("&amp;"); break;
+        case '"': escaped += F("&quot;"); break;
+        case '<': escaped += F("&lt;"); break;
+        case '>': escaped += F("&gt;"); break;
+        default: escaped += *p; break;
+        }
+    }
+    return escaped;
+}
+
 struct SettingsPersistentDataHeader {
     uint32_t magic = 0;
     uint16_t version = 0;
@@ -455,7 +473,8 @@ void Settings::_sendInput(const char *type, const char *label, const char *name,
     content.replace(F("{t}"), type);
     content.replace(F("{n}"), name);
     content.replace(F("{m}"), max_length_str);
-    content.replace(F("{v}"), value);
+    // replaced last, so placeholders in the value are kept as they are
+    content.replace(F("{v}"), escapeHtml(value));
 
     this->_web_server.sendContent(content);
 }
