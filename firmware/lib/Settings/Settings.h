@@ -66,7 +66,8 @@ public:
     void setBrightness(uint8_t brightness);
 
     /**
-     * Writes the current configuration to EEPROM (only if it changed).
+     * Writes the current configuration to EEPROM.
+     * The flash is only written if the record changed, because EEPROM.put() compares before marking it dirty.
      */
     void save();
 

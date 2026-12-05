@@ -392,7 +392,8 @@ void Settings::setBrightness(uint8_t brightness) {
 
 void Settings::save() {
     // convert configuration to persistent EEPROM layout,
-    // always write the complete record because EEPROM.commit() erases the whole flash sector
+    // always write the complete record because EEPROM.commit() erases the whole flash sector,
+    // EEPROM.put() only marks it dirty (and EEPROM.end() only commits) if the record changed
     SettingsDataPersistentLatest persistent = createPersistentFromTransient(this->_data);
     EEPROM.begin(sizeof(persistent));
     EEPROM.put(0, persistent);
