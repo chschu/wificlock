@@ -281,7 +281,7 @@ void Settings::handleGetConfigPage() {
     this->_web_server.sendHeader("Pragma", "no-cache");
     this->_web_server.sendHeader("Expires", "-1");
     this->_web_server.setContentLength(CONTENT_LENGTH_UNKNOWN);
-    this->_web_server.send(200, "text/html", "");
+    this->_web_server.send(200, "text/html; charset=utf-8", "");
 
     this->_sendConfigPageHtml([this] {
         this->_sendFieldset("WiFi", [this]() {
@@ -353,10 +353,11 @@ void Settings::handlePostConfigPage() {
     this->_web_server.sendHeader("Pragma", "no-cache");
     this->_web_server.sendHeader("Expires", "-1");
 
-    this->_web_server.send(200, "text/html", F(
+    this->_web_server.send(200, "text/html; charset=utf-8", F(
         "<!DOCTYPE html>"
         "<html lang=\"en\">"
         "<head>"
+            "<meta charset=\"utf-8\"/>"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, user-scalable=no\"/>"
             "<title>Settings Saved</title>"
             "<style>"
@@ -414,6 +415,7 @@ void Settings::_sendConfigPageHtml(const std::function<void()> &inner) {
         "<!DOCTYPE html>"
         "<html lang=\"en\">"
         "<head>"
+            "<meta charset=\"utf-8\"/>"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, user-scalable=no\"/>"
             "<title>Settings</title>"
             "<style>"
