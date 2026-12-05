@@ -43,6 +43,23 @@ static String escapeHtml(const char *str) {
     return escaped;
 }
 
+/**
+ * Checks if the string is a valid DNS label (RFC 1123): non-empty, only letters, digits and hyphens,
+ * not starting or ending with a hyphen. The maximum length is checked separately.
+ */
+static bool isValidHostname(const String &hostname) {
+    if (hostname.isEmpty() || hostname[0] == '-' || hostname[hostname.length() - 1] == '-') {
+        return false;
+    }
+    for (unsigned int i = 0; i < hostname.length(); i++) {
+        char ch = hostname[i];
+        if (!(ch >= 'a' && ch <= 'z') && !(ch >= 'A' && ch <= 'Z') && !(ch >= '0' && ch <= '9') && ch != '-') {
+            return false;
+        }
+    }
+    return true;
+}
+
 struct SettingsPersistentDataHeader {
     uint32_t magic = 0;
     uint16_t version = 0;
@@ -335,6 +352,22 @@ void Settings::handlePostConfigPage() {
             this->_web_server.send(400, "text/plain", message);
             return;
         }
+    }
+
+    // WPA requires 8 to 63 characters, an empty passphrase keeps the current one
+    if (!passphrase.isEmpty() && passphrase.length() < SETTINGS_PASSPHRASE_MIN_LENGTH) {
+        this->_web_server.send(400, "text/plain", F("Passphrase must be at least 8 bytes long."));
+        return;
+    }
+    // the hostname is used for DHCP and mDNS, so it must be a valid DNS label
+    if (!isValidHostname(hostname)) {
+        this->_web_server.send(400, "text/plain", F("Hostname must consist of letters, digits and hyphens, and must not start or end with a hyphen."));
+        return;
+    }
+    // the fallbacks are optional
+    if (sntp_server_0.isEmpty()) {
+        this->_web_server.send(400, "text/plain", F("SNTP Server (primary) must not be empty."));
+        return;
     }
 
     copyString(this->_data.ssid, ssid.c_str());

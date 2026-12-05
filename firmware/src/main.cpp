@@ -106,7 +106,9 @@ void setup() {
         // configure time stuff when we got an IP
         got_ip = WiFi.onStationModeGotIP([](const WiFiEventStationModeGotIP &event) {
             const SettingsData &data = settings.getData();
-            configTime(data.tz, data.sntp_server[0], data.sntp_server[1], data.sntp_server[2]);
+            // pass nullptr for unset fallback servers, an empty name would be looked up on every sync
+            auto server = [&data](uint8_t i) { return data.sntp_server[i][0] ? data.sntp_server[i] : nullptr; };
+            configTime(data.tz, server(0), server(1), server(2));
             ota_start_requested = true;
         });
 
