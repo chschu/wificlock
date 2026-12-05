@@ -17,7 +17,7 @@ BrightnessApp::BrightnessApp(uint8_t brightness, SaveCallback save_callback) :
 }
 
 void BrightnessApp::init(AppDisplayInterface &display) {
-    display.setBrightness(_getDisplayBrightnessValue());
+    display.setBrightness(toDisplayBrightness(_brightness));
     _changed = false;
 }
 
@@ -41,7 +41,7 @@ void BrightnessApp::handleKeyRight() {
 
 void BrightnessApp::update(AppDisplayInterface &display) {
     if (_changed) {
-        display.setBrightness(_getDisplayBrightnessValue());
+        display.setBrightness(toDisplayBrightness(_brightness));
         _changed = false;
     }
     if (_save_pending && millis() - _last_change_millis >= BRIGHTNESS_SAVE_DELAY_MILLIS) {
@@ -69,7 +69,8 @@ void BrightnessApp::_savePending() {
     }
 }
 
-uint8_t BrightnessApp::_getDisplayBrightnessValue() {
+uint8_t BrightnessApp::toDisplayBrightness(uint8_t brightness) {
+    brightness = constrain(brightness, BRIGHTNESS_MIN, BRIGHTNESS_MAX);
     // 0, 3, 8 and 15 give somewhat uniform perceived brightness steps
-    return _brightness * _brightness - 1;
+    return brightness * brightness - 1;
 }

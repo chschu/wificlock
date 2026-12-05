@@ -16,6 +16,11 @@ public:
      */
     BrightnessApp(uint8_t brightness, SaveCallback save_callback);
 
+    /**
+     * Converts a brightness level (1-4, out-of-range values are clamped) to the display's brightness value (0-15).
+     */
+    static uint8_t toDisplayBrightness(uint8_t brightness);
+
     virtual void init(AppDisplayInterface &display) override;
 
     virtual void leave() override;
@@ -32,7 +37,6 @@ private:
 
     void _markChanged();
     void _savePending();
-    uint8_t _getDisplayBrightnessValue();
 };
 
 #endif

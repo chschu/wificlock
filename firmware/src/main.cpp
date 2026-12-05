@@ -92,6 +92,9 @@ void setup() {
     settings.begin(ap_ssid, ap_passphrase, force_config_mode);
 
     if (settings.isConfigMode()) {
+        // there is no brightness app in config mode, but use the saved brightness anyway
+        display.setBrightness(BrightnessApp::toDisplayBrightness(settings.getData().brightness));
+
         char ap_ssid_scroller[16];
         snprintf_P(ap_ssid_scroller, sizeof(ap_ssid_scroller), PSTR("- %s -"), ap_ssid);
         auto ap_ssid_scroller_app = std::make_shared<ScrollerApp>(ap_ssid_scroller, 500);
