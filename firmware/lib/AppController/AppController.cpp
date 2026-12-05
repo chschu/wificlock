@@ -25,6 +25,10 @@ void AppController::addApp(std::shared_ptr<App> app) {
 
 void AppController::removeApp(std::shared_ptr<App> app) {
     auto found = std::find(_apps.begin(), _apps.end(), app);
+    if (found == _apps.end()) {
+        // not added, erase(end()) would be undefined behavior
+        return;
+    }
 
     if (_current_app == found) {
         _switchToNextApp();
