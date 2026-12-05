@@ -368,7 +368,7 @@ void Settings::handlePostConfigPage() {
         "</head>"
         "<body>"
             "<div>"
-                "<p>Configuation has been saved.<p>"
+                "<p>Configuration has been saved.</p>"
                 "<p>Device will be restarted.</p>"
             "</div>"
         "</body>"
