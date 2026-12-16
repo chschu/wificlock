@@ -417,8 +417,21 @@ void Settings::handleGetConfigPage() {
     this->_sendConfigPageHtml([this] {
         this->_sendFieldset("WiFi", [this]() {
             this->_sendTextInput("SSID", SETTINGS_SSID_PARAM_NAME, SETTINGS_SSID_MAX_LENGTH, this->_data.ssid);
-            this->_sendPasswordInput("Passphrase (empty to keep)", SETTINGS_PASSPHRASE_PARAM_NAME, SETTINGS_PASSPHRASE_MAX_LENGTH, "");
             this->_sendCheckbox("Open network (no passphrase)", SETTINGS_OPEN_NETWORK_PARAM_NAME, this->_data.ssid[0] && !this->_data.passphrase[0]);
+            this->_web_server.sendContent(F("<div id=\"passphrase\">"));
+            this->_sendPasswordInput("Passphrase (empty to keep)", SETTINGS_PASSPHRASE_PARAM_NAME, SETTINGS_PASSPHRASE_MAX_LENGTH, "");
+            // only show the passphrase when it is used, and don't submit a hidden one (it is rejected for open networks),
+            // pageshow also covers a checkbox state restored by the browser
+            this->_web_server.sendContent(F(
+                "</div>"
+                "<script>"
+                    "(function(){"
+                        "var o=document.querySelector('[name=" SETTINGS_OPEN_NETWORK_PARAM_NAME "]'),d=document.getElementById('passphrase');"
+                        "function u(){d.hidden=d.querySelector('input').disabled=o.checked}"
+                        "o.onchange=u;window.addEventListener('pageshow',u);u()"
+                    "})()"
+                "</script>"
+            ));
             this->_sendTextInput("Hostname", SETTINGS_HOSTNAME_PARAM_NAME, SETTINGS_HOSTNAME_MAX_LENGTH, this->_data.hostname);
         });
         this->_sendFieldset("Time", [this]() {
