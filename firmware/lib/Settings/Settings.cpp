@@ -1,6 +1,7 @@
 #include <time.h>
 
 #include "Settings.h"
+#include "TimeZones.h"
 
 #define SETTINGS_MAGIC 0x51d3b00b
 
@@ -18,65 +19,6 @@
 #define SETTINGS_TZ_CUSTOM_VALUE "custom"
 
 const char SETTINGS_PAGE_URI[] PROGMEM = "/";
-
-struct TimeZone {
-    char tz[40];
-    char label[56];
-};
-
-/**
- * Selectable time zones, ordered by UTC offset. Cities with the same rules share an entry.
- * The rules are from tzdata 2026f, anything else can be entered as a custom POSIX TZ string.
- */
-static const TimeZone TIME_ZONES[] PROGMEM = {
-    { "SST11", "UTC-11:00 Pago Pago" },
-    { "HST10", "UTC-10:00 Honolulu" },
-    { "AKST9AKDT,M3.2.0,M11.1.0", "UTC-09:00 Anchorage" },
-    { "PST8PDT,M3.2.0,M11.1.0", "UTC-08:00 Los Angeles, Seattle" },
-    { "MST7", "UTC-07:00 Phoenix" },
-    { "MST7MDT,M3.2.0,M11.1.0", "UTC-07:00 Denver" },
-    { "CST6", "UTC-06:00 Mexico City" },
-    { "CST6CDT,M3.2.0,M11.1.0", "UTC-06:00 Chicago, Dallas" },
-    { "<-05>5", "UTC-05:00 Bogota, Lima" },
-    { "EST5EDT,M3.2.0,M11.1.0", "UTC-05:00 New York, Toronto" },
-    { "<-04>4", "UTC-04:00 Caracas, La Paz" },
-    { "<-04>4<-03>,M9.1.6/24,M4.1.6/24", "UTC-04:00 Santiago" },
-    { "AST4ADT,M3.2.0,M11.1.0", "UTC-04:00 Halifax" },
-    { "NST3:30NDT,M3.2.0,M11.1.0", "UTC-03:30 St. John's" },
-    { "<-03>3", "UTC-03:00 Buenos Aires, Sao Paulo" },
-    { "<-02>2", "UTC-02:00 South Georgia" },
-    { "<-01>1", "UTC-01:00 Cape Verde" },
-    { "<-01>1<+00>,M3.5.0/0,M10.5.0/1", "UTC-01:00 Azores" },
-    { "UTC0", "UTC" },
-    { "GMT0BST,M3.5.0/1,M10.5.0", "UTC+00:00 London, Dublin, Lisbon" },
-    { "WAT-1", "UTC+01:00 Lagos, Algiers" },
-    { "CET-1CEST,M3.5.0,M10.5.0/3", "UTC+01:00 Berlin, Paris, Rome, Madrid" },
-    { "SAST-2", "UTC+02:00 Johannesburg" },
-    { "EET-2EEST,M4.5.5/0,M10.5.4/24", "UTC+02:00 Cairo" },
-    { "EET-2EEST,M3.5.0/3,M10.5.0/4", "UTC+02:00 Athens, Helsinki, Kyiv" },
-    { "EET-2EEST,M3.5.0/0,M10.5.0/0", "UTC+02:00 Beirut" },
-    { "IST-2IDT,M3.4.4/26,M10.5.0", "UTC+02:00 Jerusalem" },
-    { "<+03>-3", "UTC+03:00 Istanbul, Moscow, Riyadh, Nairobi" },
-    { "<+0330>-3:30", "UTC+03:30 Tehran" },
-    { "<+04>-4", "UTC+04:00 Dubai" },
-    { "<+0430>-4:30", "UTC+04:30 Kabul" },
-    { "PKT-5", "UTC+05:00 Karachi, Tashkent, Almaty" },
-    { "IST-5:30", "UTC+05:30 Delhi, Mumbai, Colombo" },
-    { "<+0545>-5:45", "UTC+05:45 Kathmandu" },
-    { "<+06>-6", "UTC+06:00 Dhaka" },
-    { "<+0630>-6:30", "UTC+06:30 Yangon" },
-    { "<+07>-7", "UTC+07:00 Bangkok, Jakarta" },
-    { "CST-8", "UTC+08:00 Beijing, Hong Kong, Singapore, Perth" },
-    { "JST-9", "UTC+09:00 Tokyo, Seoul" },
-    { "ACST-9:30", "UTC+09:30 Darwin" },
-    { "ACST-9:30ACDT,M10.1.0,M4.1.0/3", "UTC+09:30 Adelaide" },
-    { "AEST-10", "UTC+10:00 Brisbane" },
-    { "AEST-10AEDT,M10.1.0,M4.1.0/3", "UTC+10:00 Sydney, Melbourne" },
-    { "<+11>-11", "UTC+11:00 Honiara" },
-    { "<+12>-12", "UTC+12:00 Fiji" },
-    { "NZST-12NZDT,M9.5.0,M4.1.0/3", "UTC+12:00 Auckland" },
-    { "<+13>-13", "UTC+13:00 Tonga" },
-};
 
 // start of all pages up to the content, {t} is replaced by the title
 const char PAGE_HEAD[] PROGMEM =
